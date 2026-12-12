@@ -142,13 +142,22 @@ nav .lk{text-decoration:none;color:var(--mute);font-weight:500;padding:10px 12px
 .sk h3{font-size:16px;margin-bottom:12px;color:var(--teal)}
 .pill{display:inline-block;margin:0 6px 8px 0;padding:6px 12px;border-radius:10px;background:var(--bg2);font-size:14px;cursor:default;transition:background .2s,color .2s}
 .pill{cursor:pointer}.pill:hover,.pill.on{background:var(--teal);color:#fff}.pill.learn{border:1px dashed var(--line);background:transparent;color:var(--mute)}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.acts span{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.ch{font-size:20px;margin:34px 0 14px}
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.cert{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;text-decoration:none;transition:transform .25s,border-color .25s}
+a.cert:hover{transform:translateY(-3px);border-color:var(--teal)}
+.cert .seal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);color:var(--teal);font:700 15px Sora,sans-serif}
+.cert b{display:block;line-height:1.3}.cert small{color:var(--mute);font-size:13px}.cert .v{color:var(--coral);font-weight:600;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts span{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
 </style>
 <section class="band" id="skills">
   <div class="wrap">
-    <h2 class="rev">Skills and activities</h2>
+    <h2 class="rev">Skills, certifications and activities</h2>
     <p class="lead rev">Hover a skill to see which projects use it, or click it to filter my work. Dashed ones are what I'm learning next.</p>
     <div class="sk" id="sk"></div>
+    <h3 class="ch rev">Certifications</h3>
+    <div class="certs" id="certs"></div>
+    <h3 class="ch rev">Activities</h3>
     <div class="acts" id="acts"></div>
   </div>
 </section>
@@ -218,11 +227,13 @@ const XP=[{t:"Freelance Web Developer",o:"Self-employed",l:["Built and launched 
 {t:"Community Volunteer",o:"Shiva-Vishnu Temple, Livermore, and other organizations",l:["30+ hours of volunteer service at the Shiva-Vishnu Temple.","Volunteer with several other community organizations."]}];
 $("#tl").innerHTML=XP.map(x=>`<article class="rev"><h3>${x.t}</h3><div class="org">${x.o}</div><ul>${x.l.map(i=>`<li>${i}</li>`).join("")}</ul></article>`).join("");
 
-const SK=[["Code",["Python","HTML","CSS","APIs"],["Java","C++"]],["Web",["Site design","Custom code","Hosting & domains"]],["Engineering",["Arduino","Circuit building","OpenRocket","Engineering design"]],["Tools",["VS Code","GitHub","AI tools","Figma","Canva"]],["Business",["Cold calling","Sales","Public speaking"]]];
+const SK=[["Code",["Python","HTML","CSS","APIs"],["Java","C++"]],["Web",["Site design","Custom code","Hosting & domains"]],["Engineering",["Arduino","Circuit building","OpenRocket","Engineering design"]],["AI and data",["Generative AI","AI agents","MongoDB","AI tools"]],["Tools",["VS Code","GitHub","Figma","Canva"]],["Business",["Cold calling","Sales","Public speaking"]]];
 $("#sk").innerHTML=SK.map(([h,a,b=[]])=>`<div class="rev"><h3>${h}</h3>${a.map(s=>`<span class="pill" data-s="${s}">${s}</span>`).join("")}${b.map(s=>`<span class="pill learn" title="Learning next">${s}</span>`).join("")}</div>`).join("");
 $("#sk").addEventListener("pointerover",e=>{const s=e.target.closest(".pill")?.dataset.s;document.querySelectorAll(".card").forEach(c=>{const p=P.find(x=>x.id===c.dataset.id);c.style.outline=s&&p.skills.some(k=>k===s||(s==="Custom code"&&k==="Custom code"))?"2px solid var(--coral)":""})});
 $("#sk").addEventListener("pointerout",()=>document.querySelectorAll(".card").forEach(c=>c.style.outline=""));
-$("#acts").innerHTML=["Rocketry Club","Circuitry Club","CENG","SkillsUSA","Toastmasters Youth Leadership certificate","Tennis, 6+ years (USTA)","Basketball, 5+ years","English, understands Tamil and Telugu"].map(a=>`<span class="rev">${a}</span>`).join("");
+const CERTS=[{t:"Building AI Agents with MongoDB",o:"MongoDB",d:"Verified badge, Dec 2026",u:"https://www.credly.com/badges/1beff1d2-2f2b-4998-9854-786e1520f898/public_url",m:"M"},{t:"Introduction to Generative AI",o:"Google",d:"Completion badge",m:"G"},{t:"Youth Leadership Program (Speech)",o:"Toastmasters International",d:"Certificate",m:"T"}];
+$("#certs").innerHTML=CERTS.map(c=>`<${c.u?`a href="${c.u}"`:"div"} class="cert rev"><span class="seal">${c.m}</span><span><b>${c.t}</b><small>${c.o} · ${c.d}${c.u?' · <span class="v">View badge ↗</span>':""}</small></span></${c.u?"a":"div"}>`).join("");
+$("#acts").innerHTML=["Rocketry Club","Circuitry Club","CENG","SkillsUSA","Tennis, 6+ years (USTA)","Basketball, 5+ years","English, understands Tamil and Telugu"].map(a=>`<span class="rev">${a}</span>`).join("");
 
 const words=["websites for real businesses","asteroid defense simulators","competition rockets","circuits with Arduino","toward an AI startup"];let wi=0,ci=words[0].length,del=true;const ty=$("#typed");
 const tick=()=>{const w=words[wi];ci+=del?-1:1;ty.textContent=w.slice(0,ci);let d=del?35:70;if(!del&&ci===w.length){del=true;d=1800}else if(del&&ci===0){del=false;wi=(wi+1)%words.length;d=300}setTimeout(tick,d)};
