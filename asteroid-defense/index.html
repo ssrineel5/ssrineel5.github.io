@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     index.html — THE PAGE LAYOUT
+     Plain English: this file is the skeleton of the website. It says
+     WHAT is on the page. styles.css says how it LOOKS, and the js/
+     files make it DO things.
+     Layout: a full-screen 3D Earth on top, then 5 steps you scroll through:
+       01 Choose → 02 Tune → 03 Impact → 04 Defend → 05 Lab notebook
+     ===================================================================== -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planetary Defense Mission Control — Mountain House Impact Simulator</title>
+  <link rel="stylesheet" href="js/vendor/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ===== TOP NAVIGATION ===== -->
+<nav class="topnav" id="topnav">
+  <a class="brand" href="#hero" aria-label="Back to the globe">
+    <span class="logo" aria-hidden="true"></span>
+    <span class="brand-text">Planetary Defense <b>Mission Control</b></span>
+  </a>
+  <div class="steps-nav" id="stepsNav">
+    <a href="#choose" data-sec="choose"><i>01</i> Choose</a>
+    <a href="#tune" data-sec="tune"><i>02</i> Tune</a>
+    <a href="#impact" data-sec="impact"><i>03</i> Impact</a>
+    <a href="#defend" data-sec="defend"><i>04</i> Defend</a>
+    <a href="#lab" data-sec="lab"><i>05</i> Lab</a>
+  </div>
+  <div class="nav-right">
+    <span id="statusPill" class="pill pill-wait">Connecting to NASA…</span>
+    <button id="settingsBtn" class="icon-btn" title="NASA API key settings" aria-label="Settings">⚙</button>
+  </div>
+</nav>
+
+<!-- ===== HERO: THE 3D EARTH ===== -->
+<header class="hero" id="hero">
+  <div id="globe" class="globe" aria-label="Interactive 3D Earth. Drag to spin."></div>
+
+  <div class="hero-copy">
+    <p class="eyebrow">MHHS STEAM Fair 2027 · Live NASA data</p>
+    <h1>Can we stop an asteroid<br>from hitting <span class="accent">Mountain House</span>?</h1>
+    <p class="lead">Spin the Earth. Pick a real asteroid. See what would happen, then try to push it away like NASA's DART mission.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="#choose">Begin mission ↓</a>
+      <button id="watchBtnHero" class="btn btn-glass btn-lg">▶ Watch an impact</button>
+    </div>
+  </div>
+
+  <div class="hero-hud">
+    <div class="hud-chip" id="hudCount">Loading NASA asteroids…</div>
+    <div class="hud-legend">
+      <span><i class="dot dot-ast"></i>Asteroids <em>(click one)</em></span>
+      <span><i class="dot dot-sat"></i>Satellites</span>
+      <span><i class="dot dot-mh"></i>Mountain House</span>
+    </div>
+    <div class="hud-buttons">
+      <button class="icon-btn" id="lightBtn" title="Showing: daylight view. Click for the real sun right now." aria-label="Switch lighting">☀</button>
+      <button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
+      <button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out">－</button>
+      <button class="icon-btn" id="resetViewBtn" title="Reset view" aria-label="Reset view">⟳</button>
+    </div>
+  </div>
+  <div id="globeCaption" class="globe-caption" aria-live="polite"></div>
+  <p class="hero-hint" id="heroHint">Drag to spin · pinch or ＋/－ to zoom · distances squeezed so everything fits</p>
+</header>
+
+<main>
+  <!-- ===== 01 CHOOSE ===== -->
+  <section id="choose" class="step-section reveal">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div><h2>Choose an asteroid</h2><p>Real objects passing Earth, from NASA's live feed. You can also click one on the globe.</p></div>
+    </div>
+    <div class="choose-grid">
+      <div class="card">
+        <div class="date-row">
+          <input type="date" id="dateInput" aria-label="Close-approach date">
+          <button class="btn" id="todayBtn">Today</button>
+          <button class="btn" id="fairBtn">Fair day · Jan 19</button>
+        </div>
+        <div class="row-between small">
+          <label class="check"><input type="checkbox" id="hazardOnly"> Hazardous only <span class="tip" tabindex="0" data-tip="NASA calls an asteroid 'potentially hazardous' if it is bigger than about 140 m and its orbit comes within 7.5 million km of Earth's orbit. It does NOT mean it will hit us.">i</span></label>
+          <button class="btn-link" id="backupBtn">Show famous asteroids</button>
+        </div>
+        <ul id="asteroidList" class="asteroid-list" aria-label="Asteroids"></ul>
+      </div>
+      <div class="card profile" id="profile" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===== 02 TUNE ===== -->
+  <section id="tune" class="step-section reveal">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div><h2>Tune the threat</h2><p>Change one thing at a time and watch the results. These are your <b>variables</b>.</p></div>
+    </div>
+    <div class="card">
+      <div class="slider-grid">
+        <div class="slider">
+          <div class="slider-head"><span>Diameter <span class="tip" tabindex="0" data-tip="Width of the asteroid. Doubling the width makes it 8x heavier (volume grows with width³), so 8x the energy.">i</span></span><b id="diaVal">—</b></div>
+          <input type="range" id="diaSlider" min="0" max="1000" step="1" aria-label="Diameter">
+          <div class="slider-note" id="diaNote">—</div>
+        </div>
+        <div class="slider">
+          <div class="slider-head"><span>Entry speed <span class="tip" tabindex="0" data-tip="Speed when it hits the top of the atmosphere. Earth's gravity speeds every asteroid up to at least 11.2 km/s. Energy grows with speed², so 2x faster = 4x the energy.">i</span></span><b id="velVal">—</b></div>
+          <input type="range" id="velSlider" min="11.2" max="72" step="0.1" aria-label="Entry speed">
+          <div class="slider-note" id="velNote">—</div>
+        </div>
+        <div class="slider">
+          <div class="slider-head"><span>Entry angle <span class="tip" tabindex="0" data-tip="Angle above the horizon. 90° = straight down. 45° is the most likely angle. Shallow angles spend longer in the air, so they are more likely to explode high up.">i</span></span><b id="angVal">—</b></div>
+          <input type="range" id="angSlider" min="5" max="90" step="1" aria-label="Entry angle">
+          <div class="slider-note">Shallow = longer trip through the air</div>
+        </div>
+        <div class="slider">
+          <div class="slider-head"><span>Composition <span class="tip" tabindex="0" data-tip="Density = how heavy each cubic meter is. Iron (8,000 kg/m³) is 8x heavier than ice and much stronger, so iron asteroids often reach the ground.">i</span></span><b id="compVal">—</b></div>
+          <div class="seg" id="compSeg">
+            <button data-comp="ice">Ice</button><button data-comp="rubble">Rubble</button><button data-comp="rock">Rock</button><button data-comp="iron">Iron</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="whatif" id="whatIf">What if this asteroid hit Mountain House?</div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-label">Asteroid</div><div class="stat-big" id="sumName">—</div><div class="stat-sub" id="sumSize">—</div></div>
+        <div class="stat"><div class="stat-label">Impact energy <span class="tip" tabindex="0" data-tip="Kinetic energy E = ½·m·v². Mass comes from size and density; v is the entry speed. 1 megaton = the energy of 1 million tons of TNT.">i</span></div><div class="stat-big" id="sumEnergy">—</div><div class="stat-sub" id="sumEnergySub">—</div></div>
+        <div class="stat"><div class="stat-label">Severe damage <span class="tip" tabindex="0" data-tip="Distance where the shockwave hits 5 psi of extra air pressure, enough to collapse most houses.">i</span></div><div class="stat-big" id="sumSevere">—</div><div class="stat-sub" id="sumSevereSub">—</div></div>
+        <div class="stat"><div class="stat-label">What happens <span class="tip" tabindex="0" data-tip="Small or weak asteroids break apart and explode in the sky (airburst). Big or metal ones survive to the ground and dig a crater.">i</span></div><div class="stat-big" id="sumOutcome">—</div><div class="stat-sub" id="sumOutcomeSub">—</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 03 IMPACT ===== -->
+  <section id="impact" class="step-section reveal">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div><h2>Impact on Mountain House</h2><p>The colored rings are the damage zones. Watch it happen on the 3D Earth, or explore the street map.</p></div>
+    </div>
+    <div class="action-bar">
+      <div class="seg seg-mode" id="modeSeg">
+        <button data-mode="control" class="active">Undeflected (control)</button>
+        <button data-mode="deflect">With DART deflection</button>
+      </div>
+      <button class="btn btn-primary" id="watchBtn">▶ Watch it on the 3D Earth</button>
+    </div>
+    <div id="mapBanner" class="map-banner">—</div>
+    <div class="impact-grid">
+      <div class="card map-card">
+        <div id="map" class="map"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card tabs-card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" role="tab" data-tab="civic">🏙 Community &amp; City</button>
+          <button class="tab" role="tab" data-tab="bio">🌿 Atmosphere &amp; Biosphere</button>
+        </div>
+        <div class="tab-panel impact-card civic" id="civicCard" data-panel="civic"></div>
+        <div class="tab-panel impact-card bio hidden" id="bioCard" data-panel="bio"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 DEFEND ===== -->
+  <section id="defend" class="step-section reveal">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <div><h2>Defend Earth</h2><p>Crash a spacecraft into the asteroid, like NASA's DART did in 2022. A tiny push given early becomes a big miss.</p></div>
+    </div>
+    <div class="card">
+      <div class="deflect-grid">
+        <div>
+          <div class="slider">
+            <div class="slider-head"><span>Warning lead time <span class="tip" tabindex="0" data-tip="How long before impact we push the asteroid. More time = the tiny push adds up to a bigger miss. With more than ~1 year, orbital mechanics multiplies the shift up to 3x.">i</span></span><b id="leadVal">—</b></div>
+            <input type="range" id="leadSlider" min="0" max="1000" step="1" aria-label="Warning lead time">
+          </div>
+          <div class="slider">
+            <div class="slider-head"><span>Push velocity (Δv) <span class="tip" tabindex="0" data-tip="Δv (delta-v) = how much the crash changes the asteroid's speed. DART changed Dimorphos by only about 2.7 mm/s, slower than a snail!">i</span></span><b id="dvVal">—</b></div>
+            <input type="range" id="dvSlider" min="0" max="1000" step="1" aria-label="Push velocity">
+            <div class="slider-note" id="dvNote">—</div>
+          </div>
+          <div class="formula">Path shift ≈ <b>k × Δv × time</b> (k = 1 → 3)<br>Earth's gravity widens the target: b = R·√(1 + v<sub>esc</sub>²/v∞²)</div>
+          <button class="btn btn-primary btn-block" id="launchBtn">🚀 Launch DART &amp; watch</button>
+        </div>
+        <canvas id="trajCanvas" class="traj" width="760" height="300" aria-label="Trajectory diagram"></canvas>
+        <div class="deflect-results">
+          <div class="result big" id="dStatus">—</div>
+          <div class="result"><span>Path shifted by</span><b id="dShift">—</b></div>
+          <div class="result"><span>Closest approach</span><b id="dMiss">—</b></div>
+          <div class="result"><span>Blast at Mountain House</span><b id="dBlast">—</b></div>
+          <div class="result"><span>Risk reduction <span class="tip" tabindex="0" data-tip="% drop in shockwave pressure at Mountain House compared to the undeflected control. 100% = no blast reaches us.">i</span></span><b id="dRisk">—</b></div>
+          <div class="result"><span>DART-sized spacecraft needed</span><b id="dDarts">—</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 05 LAB NOTEBOOK ===== -->
+  <section id="lab" class="step-section reveal">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <div><h2>Lab notebook</h2><p>Every trial saves the <b>undeflected control</b> next to the <b>deflected</b> result, so the comparison is fair.</p></div>
+    </div>
+    <div class="card logger">
+      <div class="btn-row">
+        <button class="btn btn-primary" id="recordBtn">● Record trial</button>
+        <button class="btn" id="sweepBtn" title="Records 21 trials: 7 lead times × 3 push strengths, same asteroid">⚡ Run lead-time experiment</button>
+        <button class="btn" id="csvBtn">⬇ Download CSV</button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="undoBtn">Undo last</button>
+        <button class="btn btn-ghost" id="clearBtn">Clear all</button>
+      </div>
+      <div class="stat-row small-stats" id="logStats"></div>
+      <div class="chart-box">
+        <div class="chart-title">Blast reduction at Mountain House vs. warning lead time <span class="tip" tabindex="0" data-tip="Each line is one asteroid and push strength (Δv). The x-axis is logarithmic: each step is about 10x more warning time.">i</span></div>
+        <canvas id="resultChart" width="1000" height="300" aria-label="Results chart"></canvas>
+      </div>
+      <div class="table-wrap"><table id="logTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>Data:</b> NASA Near-Earth Object Web Service (api.nasa.gov) · NASA/JPL CNEOS. <b>Physics:</b> Collins, Melosh &amp; Marcus (2005), <i>Earth Impact Effects Program</i>. <b>Deflection:</b> DART mission results (NASA/JHU-APL, 2023). <b>Earth images:</b> NASA Blue Marble &amp; Black Marble. <b>Map:</b> © OpenStreetMap contributors, © CARTO. <b>3D:</b> Three.js · <b>Map library:</b> Leaflet.</p>
+  <p>Built by Srineel Raghavendra &amp; Sashan Santhosh · Mountain House High School · 2027 MHHS STEAM Fair. Scenarios are hypothetical what-ifs; no known asteroid is on course to hit Earth.</p>
+</footer>
+
+<!-- ===== SETTINGS POPUP ===== -->
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="modal-box">
+    <h2 id="setTitle">NASA API key</h2>
+    <p class="small">Currently using: <b id="keyNow">—</b></p>
+    <p class="small">Your personal key is stored in <code>js/config.js</code>. To use a different key on this browser only, paste it below. Leave it empty and save to go back to the key in config.js. (NASA's shared <code>DEMO_KEY</code> allows only about 30 requests per hour for everyone on the same Wi-Fi.)</p>
+    <input type="password" id="keyInput" placeholder="Paste a different key (optional)" autocomplete="off" spellcheck="false">
+    <div class="btn-row">
+      <button class="btn btn-primary" id="keySave">Save &amp; reload data</button>
+      <button class="btn btn-ghost" id="keyCancel">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Libraries are saved inside the project (js/vendor), so they work without internet -->
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/OrbitControls.js"></script>
+<script src="js/vendor/leaflet.js"></script>
+<script src="js/vendor/textures.js"></script>
+<!-- Our code: tools first, then the "conductor" (app.js) -->
+<script src="js/config.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/deflection.js"></script>
+<script src="js/translations.js"></script>
+<script src="js/fallbackData.js"></script>
+<script src="js/nasaApi.js"></script>
+<script src="js/trialLogger.js"></script>
+<script src="js/map.js"></script>
+<script src="js/globe.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

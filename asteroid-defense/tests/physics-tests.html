@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     physics-tests.html — AUTOMATIC TESTS
+     Plain English: open this page in a browser and it checks our math
+     against hand calculations and real historical events. Green = PASS.
+     Each test ID (T01, T02…) matches a row in TEST_PLAN.md.
+     ===================================================================== -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Physics Verification Tests</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Arial, sans-serif; background: #050914; color: #e8eefc; padding: 24px; }
+  h1 { margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid #22304f; padding: 8px; text-align: left; vertical-align: top; }
+  .pass { color: #00e5a0; font-weight: 800; } .fail { color: #ff4d5e; font-weight: 800; }
+  #summary { font-size: 20px; margin: 12px 0 18px; }
+  code { font-family: ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<h1>Physics &amp; Software Verification Tests</h1>
+<div id="summary">Running…</div>
+<table><thead><tr><th>ID</th><th>What we check</th><th>Expected</th><th>Got</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
+
+<script src="../js/physics.js"></script>
+<script src="../js/deflection.js"></script>
+<script src="../js/translations.js"></script>
+<script src="../js/fallbackData.js"></script>
+<script src="../js/nasaApi.js"></script>
+<script src="sample-nasa-feed.js"></script>
+<script src="../js/trialLogger.js"></script>
+<script>
+const results = [];
+function check(id, what, expected, got, pass) {
+  results.push({ id, what, expected, got, pass: !!pass });
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.abs(b);
+const fmt = x => typeof x === 'number' ? (Math.abs(x) >= 1e5 || (Math.abs(x) < 0.01 && x !== 0) ? x.toExponential(3) : +x.toFixed(3)) : x;
+
+// T01 — mass of a sphere by hand: 10 m rock → 3000 × π/6 × 1000 = 1,570,796 kg
+const m = Physics.mass(10, 3000);
+check('T01', 'Mass of a 10 m rock sphere (ρ = 3000)', '1,570,796 kg', fmt(m), near(m, 1570796, 0.001));
+
+// T02 — kinetic energy by hand: ½ × 1,570,796 × (20,000)² = 3.1416e14 J
+const E = Physics.kineticEnergy(m, 20);
+check('T02', 'E = ½mv² for that rock at 20 km/s', '3.142e14 J', fmt(E), near(E, 3.1416e14, 0.001));
+
+// T03 — gravity speeds up a slow asteroid: v∞ = 0 → entry speed = escape speed 11.19
+check('T03', 'Entry speed with v∞ ≈ 0 equals escape speed', '11.19 km/s', fmt(Physics.entrySpeed(0)), near(Physics.entrySpeed(0), 11.19, 0.001));
+
+// T04 — Chelyabinsk 2013: ~19 m, 19.16 km/s, 18°, 3300 kg/m³ → ~0.5 Mt, airburst ~27–30 km
+const ch = Physics.analyze({ diameterM: 19, velocityKms: 19.16, angleDeg: 18, density: 3300 });
+check('T04', 'Chelyabinsk energy (real: ~0.4–0.6 Mt)', '0.4 – 0.6 Mt', fmt(ch.energyMt), ch.energyMt > 0.4 && ch.energyMt < 0.6);
+check('T05', 'Chelyabinsk explodes in the air (real: ~27–30 km up)', 'airburst, 20 – 40 km', `${ch.airburst ? 'airburst' : 'ground'}, ${fmt(ch.burstAltitudeKm)} km`, ch.airburst && ch.burstAltitudeKm > 20 && ch.burstAltitudeKm < 40);
+check('T06', 'Chelyabinsk: no houses collapse, but windows break (real: yes)', 'severe = 0, glass > 10 km', `severe ${fmt(ch.severeRadiusKm)}, glass ${fmt(ch.glassRadiusKm)} km`, ch.severeRadiusKm === 0 && ch.glassRadiusKm > 10);
+
+// T07 — Tunguska 1908: ~55 m stony, ~15 km/s → airburst a few km up, several Mt
+const tu = Physics.analyze({ diameterM: 55, velocityKms: 15, angleDeg: 45, density: 3000 });
+check('T07', 'Tunguska: airburst 3–15 km up, 3–30 Mt (published estimates)', 'airburst, 3–15 km, 3–30 Mt', `${tu.airburst ? 'airburst' : 'ground'}, ${fmt(tu.burstAltitudeKm)} km, ${fmt(tu.energyMt)} Mt`, tu.airburst && tu.burstAltitudeKm > 3 && tu.burstAltitudeKm < 15 && tu.energyMt > 3 && tu.energyMt < 30);
+
+// T08 — Meteor Crater: ~50 m iron, 12.8 km/s, 45° → real crater ≈ 1.2 km
+const mc = Physics.analyze({ diameterM: 50, velocityKms: 12.8, angleDeg: 45, density: 8000 });
+check('T08', 'Meteor Crater, Arizona (real: ~1.2 km wide)', 'ground impact, 0.8 – 2.0 km', mc.crater ? `${fmt(mc.crater.finalM / 1000)} km` : 'no crater', mc.crater && mc.crater.finalM > 800 && mc.crater.finalM < 2000);
+
+// T09 — Chicxulub: ~10 km, 20 km/s → real crater ~150–180 km
+const cx = Physics.analyze({ diameterM: 10000, velocityKms: 20, angleDeg: 45, density: 3000 });
+check('T09', 'Chicxulub crater (real: ~150–180 km)', '80 – 250 km, complex', cx.crater ? `${fmt(cx.crater.finalM / 1000)} km, ${cx.crater.type}` : 'none', cx.crater && cx.crater.finalM > 80000 && cx.crater.finalM < 250000 && /complex/.test(cx.crater.type));
+
+// T10 — blast pressure always gets weaker farther away
+let mono = true;
+for (let r = 100; r < 200000; r *= 1.5) if (Physics.overpressureAt(r * 1.5, 4.184e15, 0) >= Physics.overpressureAt(r, 4.184e15, 0)) mono = false;
+check('T10', 'Shockwave pressure decreases with distance', 'always decreasing', mono ? 'always decreasing' : 'NOT decreasing', mono);
+
+// T11 — the radius solver finds the right distance
+const r5 = Physics.radiusForPressure(Physics.C.SEVERE_PA, 4.184e15, 0);
+const back = Physics.overpressureAt(r5, 4.184e15, 0);
+check('T11', 'Radius solver: pressure at the 5-psi radius', '≈ 34,474 Pa', fmt(back), near(back, 34474, 0.01));
+
+// T12 — bigger asteroid → more energy (control of variables sanity check)
+const a1 = Physics.analyze({ diameterM: 100, velocityKms: 20, angleDeg: 45, density: 3000 });
+const a2 = Physics.analyze({ diameterM: 200, velocityKms: 20, angleDeg: 45, density: 3000 });
+check('T12', 'Doubling diameter → 8× energy (d³)', '8.0×', fmt(a2.energyMt / a1.energyMt) + '×', near(a2.energyMt / a1.energyMt, 8, 0.001));
+
+// T13 — DART check: Dimorphos (~151 m, ρ≈2400) → real Δv ≈ 2.7 mm/s
+const dimMass = Physics.mass(151, 2400);
+const dvDart = Deflection.dvPerImpactorMms(dimMass);
+check('T13', 'One DART hit on Dimorphos (measured: ~2.7 mm/s)', '1.5 – 5 mm/s', fmt(dvDart) + ' mm/s', dvDart > 1.5 && dvDart < 5);
+
+// T14 — no push = direct hit (the control)
+const d0 = Deflection.evaluate({ vInfKms: 10, dvMms: 0, leadDays: 3650, asteroidMassKg: 1e10 });
+check('T14', 'Δv = 0 gives a direct hit (control baseline)', 'direct', d0.status, d0.status === 'direct');
+
+// T15 — capture radius: at v∞ = v_esc, b = R·√2
+const vEsc = Math.sqrt(2 * Deflection.MU_EARTH / 6371);
+const bc = Deflection.captureRadiusKm(vEsc);
+check('T15', 'Gravity capture radius when v∞ = escape speed', '9,010 km (R·√2)', fmt(bc), near(bc, 6371 * Math.SQRT2, 0.001));
+
+// T16 — grazing path: b = capture radius → closest approach = Earth's surface
+const rp = Deflection.closestApproachKm(bc, vEsc);
+check('T16', 'Path at the capture radius just grazes Earth', '6,371 km', fmt(rp), near(rp, 6371, 0.001));
+
+// T17 — more lead time → bigger shift (monotonic)
+check('T17', '10 years of warning beats 1 year (same push)', 'shift(10y) > shift(1y)', `${fmt(Deflection.shiftKm(1, 3652.5))} vs ${fmt(Deflection.shiftKm(1, 365.25))} km`, Deflection.shiftKm(1, 3652.5) > Deflection.shiftKm(1, 365.25));
+
+// T18 — hand calc: 1 mm/s for 10 years, long-warning factor 3 → 3 × 1e-6 × 315,576,000 = 946.7 km
+check('T18', 'Shift for 1 mm/s over 10 years (hand calc)', '946.7 km', fmt(Deflection.shiftKm(1, 3652.5)), near(Deflection.shiftKm(1, 3652.5), 946.7, 0.001));
+
+// T19 — a big enough push gives a safe miss
+const ds = Deflection.evaluate({ vInfKms: 10, dvMms: 50, leadDays: 3652.5, asteroidMassKg: 1e10 });
+check('T19', '50 mm/s with 10 years warning → safe miss', 'safe', ds.status, ds.status === 'safe');
+
+// T20 — translations
+check('T20', 'Lunar comparison for 2 Moon distances', '"…2.0× farther than the Moon"', Translate.flyby(768800), /2\.0× farther/.test(Translate.flyby(768800)));
+const dist = Translate.PLACES.find(p => p.name === 'Tracy').distKm;
+check('T21', 'Mountain House → Tracy distance (map check ≈ 11 km)', '9 – 13 km', fmt(dist) + ' km', dist > 9 && dist < 13);
+
+// T22 — CSV safety: commas and quotes in names don't break columns
+check('T22', 'CSV escapes commas and quotes', '"Ast, ""X"""', TrialLogger.csvCell('Ast, "X"'), TrialLogger.csvCell('Ast, "X"') === '"Ast, ""X"""');
+
+// T23 — statistics
+const st = TrialLogger.meanSd([90, 100, 110]);
+check('T23', 'Mean ± SD of 90, 100, 110', '100 ± 10', `${fmt(st.mean)} ± ${fmt(st.sd)}`, st.mean === 100 && near(st.sd, 10, 1e-9));
+
+// T24 — every backup asteroid runs without errors and gives sensible numbers
+let okAll = true;
+FALLBACK_ASTEROIDS.forEach(a => {
+  const r = Physics.analyze({ diameterM: (a.diameterMinM + a.diameterMaxM) / 2, velocityKms: Physics.entrySpeed(a.velocityKms), angleDeg: 45, density: a.density || Physics.COMPOSITIONS[a.composition].density });
+  if (!isFinite(r.energyMt) || !isFinite(r.severeRadiusKm) || r.energyMt <= 0) okAll = false;
+});
+check('T24', `All ${FALLBACK_ASTEROIDS.length} backup asteroids compute without errors`, 'all finite', okAll ? 'all finite' : 'ERROR', okAll);
+
+// T25 — reading NASA's real JSON format (a saved sample response in tests/sample-nasa-feed.js)
+const parsed = NasaApi.parseFeed(SAMPLE_NASA_FEED, '2027-01-19');
+const big = parsed[0];
+check('T25', 'Parse a NASA NeoWs response (sorted biggest first)', '2 asteroids, first ≈ 140–315 m, 14.21 km/s, hazardous',
+  `${parsed.length}, ${fmt(big.diameterMinM)}–${fmt(big.diameterMaxM)} m, ${big.velocityKms} km/s, ${big.hazardous}`,
+  parsed.length === 2 && big.diameterMaxM > big.diameterMinM && big.velocityKms === 14.21 && big.hazardous === true && big.missKm > 0);
+
+// T26 — wrong date in the response → empty list (the app then falls back)
+check('T26', 'Response for a different date gives an empty list', '0', NasaApi.parseFeed(SAMPLE_NASA_FEED, '2030-01-01').length, NasaApi.parseFeed(SAMPLE_NASA_FEED, '2030-01-01').length === 0);
+
+// ---- show results ----
+const passed = results.filter(r => r.pass).length;
+document.getElementById('summary').innerHTML =
+  `<span class="${passed === results.length ? 'pass' : 'fail'}">${passed} / ${results.length} tests passed</span>`;
+document.getElementById('rows').innerHTML = results.map(r =>
+  `<tr><td><code>${r.id}</code></td><td>${r.what}</td><td>${r.expected}</td><td><code>${r.got}</code></td><td class="${r.pass ? 'pass' : 'fail'}">${r.pass ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+window.TEST_RESULTS = results;
+</script>
+</body>
+</html>
