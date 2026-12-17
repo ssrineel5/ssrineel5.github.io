@@ -20,7 +20,10 @@ function paintTheme() {
   $('meta[name="theme-color"]').content = light ? "#ffffff" : "#000000";
 }
 function toggleTheme() {
-  root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"; store.set("srMode", root.dataset.theme); paintTheme(); still();
+  const flip = () => { root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"; store.set("srMode", root.dataset.theme); paintTheme(); still(); };
+  if (calm || !document.startViewTransition) return flip();
+  const r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(flip).ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 750, easing: "cubic-bezier(.65,0,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
 }
 themeBtn.addEventListener("click", toggleTheme);
 
@@ -34,7 +37,7 @@ $$(".live").forEach((h) => {
     words.forEach((w, n) => {
       if (n) node.append(" ");
       const box = el("span", "word"); box.setAttribute("aria-hidden", "true");
-      for (const c of w) { const l = el("span", "l", c); l.style.setProperty("--i", i++); box.append(l); letters.push({ n: l, w: 500, to: 500 }); }
+      for (const c of w) { const l = el("span", "l", c); l.style.setProperty("--i", i++); box.append(l); letters.push({ n: l, w: 400, x: 0, y: 0, vx: 0, vy: 0, push: h.classList.contains("big") ? 1 : .5 }); }
       node.append(box);
     });
   };
@@ -49,7 +52,7 @@ if (!calm) { const t = say.textContent.split(" "); say.textContent = ""; words =
 {
   const g = $("#net"), NS = "http://www.w3.org/2000/svg", cols = [[110, 4], [250, 6], [390, 6], [530, 3]].map(([x, n]) => Array.from({ length: n }, (_, i) => [x, 200 + (i - (n - 1) / 2) * 54]));
   const add = (t, a) => { const n = document.createElementNS(NS, t); n.setAttribute("pathLength", "1"); for (const k in a) n.setAttribute(k, a[k]); g.append(n); };
-  for (let c = 0; c < 3; c++) cols[c].forEach(([x, y]) => cols[c + 1].forEach(([X, Y], j) => { if ((y * 7 + j * 3) % 4 > .8) add("path", { d: `M${x + 11} ${y}L${X - 11} ${Y}`, "stroke-opacity": .45 }); }));
+  for (let c = 0; c < 3; c++) cols[c].forEach(([x, y]) => cols[c + 1].forEach(([X, Y], j) => { if ((y * 7 + j * 3) % 4 > .8) add("path", { d: `M${x + 11} ${y}L${X - 11} ${Y}`, "stroke-opacity": .45, "data-a": x + " " + y, "data-b": X + " " + Y }); }));
   cols.flat().forEach(([cx, cy]) => add("circle", { cx, cy, r: 11 }));
 }
 
@@ -121,6 +124,42 @@ root.addEventListener("pointerleave", () => { ring.classList.remove("on"); P.x =
 addEventListener("pointerdown", (e) => { ring.classList.add("down"); if (!calm) ripples.push({ x: e.clientX, y: e.clientY, t: 0 }); });
 addEventListener("pointerup", () => ring.classList.remove("down"));
 
+/* words inside the cursor, tilt, magnetic buttons, playable drawings */
+const says = $("b", ring);
+const sayAt = (n) => {
+  const pic = n.closest?.(".pic"); if (!pic) return "";
+  if (pic.dataset.go) return "Open";
+  return { rocket: "Launch", led: pic.classList.contains("power") ? "Turn off" : "Turn on" }[pic.dataset.fx] || "";
+};
+addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const t = sayAt(e.target); if (t) says.textContent = t; ring.classList.toggle("say", !!t); }, { passive: true });
+$$(".pic").forEach((pic) => {
+  const link = $(".btn", pic.parentNode), fxn = pic.dataset.fx;
+  if (!fxn && link) pic.dataset.go = "1";
+  pic.addEventListener("click", () => {
+    if (pic.dataset.go) link.click();
+    else if (fxn === "led") { pic.classList.toggle("power"); says.textContent = sayAt(pic); }
+    else if (fxn === "rocket" && !calm && !pic.classList.contains("go")) { pic.classList.add("go"); setTimeout(() => pic.classList.remove("go"), 2400); }
+  });
+  if (calm) return;
+  pic.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const r = pic.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    pic.style.transform = `perspective(1100px) rotateY(${x * 9}deg) rotateX(${y * -9}deg)`;
+    if (fxn === "sites") { pic.style.setProperty("--mx", x * 46 + "px"); pic.style.setProperty("--my", y * 34 + "px"); }
+    if (fxn === "net") {
+      const px = (x + .5) * 640, py = (y + .5) * 400; let best = null, m = 70;
+      $$("#net circle").forEach((c) => { const d = Math.hypot(c.getAttribute("cx") - px, c.getAttribute("cy") - py); c.classList.remove("hot"); if (d < m) { m = d; best = c; } });
+      const key = best && best.getAttribute("cx") + " " + best.getAttribute("cy");
+      $$("#net path").forEach((l) => { const on = !!key && (l.dataset.a === key || l.dataset.b === key); l.classList.toggle("hot", on); if (on) $$("#net circle").forEach((c) => { const k = c.getAttribute("cx") + " " + c.getAttribute("cy"); if (k === l.dataset.a || k === l.dataset.b) c.classList.add("hot"); }); });
+    }
+  });
+  pic.addEventListener("pointerleave", () => { pic.style.transform = ""; pic.style.removeProperty("--mx"); pic.style.removeProperty("--my"); $$(".hot", pic).forEach((n) => n.classList.remove("hot")); });
+});
+if (mouse && !calm) $$(".btn").forEach((b) => {
+  b.addEventListener("pointermove", (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .16}px,${(e.clientY - r.top - r.height / 2) * .28}px)`; });
+  b.addEventListener("pointerleave", () => (b.style.transform = ""));
+});
+
 /* ---------- dot field behind everything ---------- */
 const field = $("#field"), fx = field.getContext("2d"); let FW = 0, FH = 0, dirty = false;
 function drawField() {
@@ -191,14 +230,19 @@ function drawGlobe(dt) {
   for (const b of bursts) { b.t += dt / 34; if (b.t >= 1) { b.dead = 1; continue; } g.strokeStyle = `rgba(${ink},${1 - b.t})`; g.lineWidth = 1.4; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.beginPath(); g.moveTo(b.x + Math.cos(a) * b.t * 26, b.y + Math.sin(a) * b.t * 26); g.lineTo(b.x + Math.cos(a) * b.t * 48, b.y + Math.sin(a) * b.t * 48); g.stroke(); } }
   rocks = rocks.filter((k) => !k.dead); probes = probes.filter((k) => !k.dead); bursts = bursts.filter((k) => !k.dead);
 }
+const hold = { on: false, x: 0, y: 0, moved: 0, v: 0 };
+gc.addEventListener("pointerdown", (e) => { hold.on = true; hold.x = e.clientX; hold.y = e.clientY; hold.moved = 0; hold.v = 0; gc.classList.add("held"); });
+addEventListener("pointermove", (e) => { if (!hold.on) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y; hold.x = e.clientX; hold.y = e.clientY; hold.moved += Math.abs(dx) + Math.abs(dy); hold.v = dx / earth().r; spin += hold.v; tilt = clamp(tilt + dy / earth().r, -1.2, 1.2); still(); }, { passive: true });
+["pointerup", "pointercancel"].forEach((n) => addEventListener(n, () => { hold.on = false; gc.classList.remove("held"); }));
 gc.addEventListener("click", (e) => {
-  if (calm) return; const r = gc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, E = earth(); let k = null, m = 46;
+  if (calm || hold.moved > 6) return; const r = gc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, E = earth(); let k = null, m = 46;
   for (const c of rocks) { const d = Math.hypot(c.x - x, c.y - y) - c.r; if (!c.safe && d < m) { m = d; k = c; } }
   const a = Math.atan2(y - E.y, x - E.x); probes.push({ x: E.x + Math.cos(a) * E.r, y: E.y + Math.sin(a) * E.r, k, tx: x, ty: y });
 });
 new IntersectionObserver(([e]) => (heroOn = e.isIntersecting)).observe(hero);
 
 /* ---------- scroll ---------- */
+const band = $("#band"); band.textContent = band.textContent.repeat(4); let bandX = 0, bandV = 0, lastY = scrollY;
 const bar = $("#progress"), nav = $("nav"), imgs = $$(".pic img"), draws = $$(".draw"), rows = $$("#rows li"), heroText = $(".herotext"), links = $$(".navlinks a"), targets = links.map((a) => $(a.hash));
 function onScroll() {
   const y = scrollY, max = root.scrollHeight - innerHeight; bar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
@@ -215,6 +259,7 @@ function onScroll() {
 }
 addEventListener("scroll", onScroll, { passive: true });
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .1 });
+$$("h2").forEach((h) => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { h.classList.add("seen"); o.disconnect(); } }, { threshold: .3 }).observe(h));
 $$(".lead,.learning,.clubs,#skillset,#copy,.elsewhere").forEach((n) => { n.classList.add("up"); io.observe(n); });
 
 /* ---------- loop ---------- */
@@ -232,9 +277,16 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(3, (now - last) / 16.7 || 1); last = now;
   if (P.seen) { P.ex += (P.x - P.ex) * .2 * dt; P.ey += (P.y - P.ey) * .2 * dt; ring.style.transform = `translate(${P.ex}px,${P.ey}px)`; }
-  if (heroOn) { spin += .0016 * dt; tilt += ((P.seen ? .35 + (P.ey / innerHeight - .5) * .35 : .35) - tilt) * .04 * dt; drawGlobe(dt); }
+  if (heroOn) { if (!hold.on) { spin += (.0016 + hold.v) * dt; hold.v *= .95; } if (!hold.on) tilt += ((P.seen ? .35 + (P.ey / innerHeight - .5) * .35 : .35) - tilt) * .04 * dt; drawGlobe(dt); }
   drawField();
-  if (mouse) letters.forEach((l) => { if (!l.on) return; const r = l.n.getBoundingClientRect(), size = Math.max(150, r.height * 1.3), k = P.seen ? clamp(1 - Math.hypot(r.left + r.width / 2 - P.ex, r.top + r.height / 2 - P.ey) / size) : 0; l.to = 500 + k * 400; if (Math.abs(l.to - l.w) > 1) { l.w += (l.to - l.w) * .22; l.n.style.setProperty("--w", l.w | 0); } });
+  bandV += ((scrollY - lastY) - bandV) * .12; lastY = scrollY; bandX -= (1.1 + Math.abs(bandV) * .55) * dt; const bw = band.offsetWidth / 4; if (bw) { bandX %= bw; band.style.transform = `translateX(${bandX}px) skewX(${clamp(-bandV * .25, -10, 10)}deg)`; }
+  if (mouse) letters.forEach((l) => {
+    if (!l.on) return;
+    const r = l.n.getBoundingClientRect(), dx = r.left + r.width / 2 - l.x - P.ex, dy = r.top + r.height / 2 - l.y - P.ey, d = Math.hypot(dx, dy) || 1, size = Math.max(150, r.height * 1.1), k = P.seen ? clamp(1 - d / size) : 0;
+    const w = 400 + k * 300; if (Math.abs(w - l.w) > 1) { l.w += (w - l.w) * .22; l.n.style.setProperty("--w", l.w | 0); }
+    const f = k * k * r.height * .2 * l.push; l.vx = (l.vx + (dx / d * f - l.x) * .09) * .8; l.vy = (l.vy + (dy / d * f - l.y) * .09) * .8;
+    if (Math.abs(l.vx) + Math.abs(l.vy) + Math.abs(l.x) + Math.abs(l.y) > .05) { l.x += l.vx; l.y += l.vy; l.n.style.transform = `translate(${l.x.toFixed(2)}px,${l.y.toFixed(2)}px) rotate(${(l.x * .12 * l.push).toFixed(2)}deg)`; }
+  });
   requestAnimationFrame(frame);
 }
 { const map = new Map(letters.map((l) => [l.n, l])), lo = new IntersectionObserver((es) => es.forEach((e) => (map.get(e.target).on = e.isIntersecting))); letters.forEach((l) => lo.observe(l.n)); }

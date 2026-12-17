@@ -10,7 +10,7 @@
 <meta name="author" content="Srineel Raghavendra">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/stix.woff2" as="font" type="font/woff2" crossorigin>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
@@ -18,7 +18,7 @@
 <body>
 <a class="skip" href="#work">Skip to work</a>
 <canvas id="field" aria-hidden="true"></canvas>
-<div id="ring" aria-hidden="true"><span></span></div>
+<div id="ring" aria-hidden="true"><span></span><b></b></div>
 <div id="progress" aria-hidden="true"></div>
 
 <nav aria-label="Main">
@@ -40,7 +40,7 @@
       <a class="btn" href="https://docs.google.com/document/d/1eBkFdcXwUfUbEYOABZISzDnPngbEywwekJ467zqR8k8/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Read my résumé</a>
     </div>
   </div>
-  <p class="score" aria-live="off"><span id="scoreText">Click an asteroid to save the planet</span></p>
+  <p class="score" aria-live="off"><span id="scoreText">Drag the Earth. Click an asteroid to deflect it.</span></p>
 </header>
 
 <main>
@@ -69,27 +69,29 @@
       <div class="info"><h3>Client websites</h3><p class="when">23+ launched</p>
         <p>Full websites for landscaping and tree service businesses across four states.</p>
         <ul><li>Found every client myself by cold calling owners and closing the sale.</li><li>Designed each layout and built contact forms so customers can reach the business directly.</li><li>Handled hosting and domains, from first call to live launch.</li></ul></div>
-      <div class="pic draw"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><rect pathLength="1" x="70" y="40" width="400" height="270" rx="10"/><path pathLength="1" d="M70 78H470"/><circle pathLength="1" cx="92" cy="59" r="5"/><circle pathLength="1" cx="110" cy="59" r="5"/><path pathLength="1" d="M100 250C130 170 150 170 172 214 190 150 222 120 252 196 276 160 300 168 324 210 350 186 390 190 440 250Z"/><path pathLength="1" d="M252 250V196M172 250V214M324 250V210"/><path pathLength="1" d="M100 110H260M100 132H220"/><rect pathLength="1" x="100" y="268" width="96" height="24" rx="12"/><rect pathLength="1" x="430" y="120" width="140" height="240" rx="20" class="fillbg"/><path pathLength="1" d="M478 136H522"/><path pathLength="1" d="M450 236C466 190 484 196 498 222 512 186 534 190 550 236Z"/><path pathLength="1" d="M450 164H530M450 180H508M450 262H550M450 280H550M450 298H520"/><rect pathLength="1" x="450" y="318" width="100" height="24" rx="12"/></g></svg></div>
+      <div class="pic draw" data-fx="sites"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><rect pathLength="1" x="70" y="40" width="400" height="270" rx="10"/><path pathLength="1" d="M70 78H470"/><circle pathLength="1" cx="92" cy="59" r="5"/><circle pathLength="1" cx="110" cy="59" r="5"/><path pathLength="1" d="M100 250C130 170 150 170 172 214 190 150 222 120 252 196 276 160 300 168 324 210 350 186 390 190 440 250Z"/><path pathLength="1" d="M252 250V196M172 250V214M324 250V210"/><path pathLength="1" d="M100 110H260M100 132H220"/><rect pathLength="1" x="100" y="268" width="96" height="24" rx="12"/><g class="phone"><rect pathLength="1" x="430" y="120" width="140" height="240" rx="20" class="fillbg"/><path pathLength="1" d="M478 136H522"/><path pathLength="1" d="M450 236C466 190 484 196 498 222 512 186 534 190 550 236Z"/><path pathLength="1" d="M450 164H530M450 180H508M450 262H550M450 280H550M450 298H520"/><rect pathLength="1" x="450" y="318" width="100" height="24" rx="12"/></g></g></svg></div>
     </article>
     <article class="proj" data-skills="OpenRocket,Engineering design">
       <div class="info"><h3>Competition rocket</h3><p class="when">American Rocketry Challenge, December 2026</p>
         <p>I work on design and architecture for my school's rocketry team.</p>
         <ul><li>Plan the internal layout in OpenRocket to use the space as efficiently as possible.</li></ul></div>
-      <div class="pic draw"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><path pathLength="1" d="M40 200C80 168 120 158 168 156V244C120 242 80 232 40 200Z"/><path pathLength="1" d="M168 156H540V244H168Z"/><path pathLength="1" d="M250 156V244M338 156V244M440 156V244"/><path pathLength="1" d="M460 156 510 88H566L540 156M460 244 510 312H566L540 244"/><path pathLength="1" d="M440 182H556V218H440"/><path pathLength="1" d="M556 186 578 178V222L556 214"/><ellipse pathLength="1" cx="209" cy="200" rx="18" ry="25"/><path pathLength="1" d="M262 226C276 160 290 240 302 176S320 236 328 178"/><path pathLength="1" d="M356 178H420V222H356ZM368 178V222M408 178V222"/><path pathLength="1" d="M16 200H30M590 200H626"/><path pathLength="1" d="M40 340H566M40 332V348M566 332V348"/></g></svg></div>
+      <div class="pic draw" data-fx="rocket"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><path pathLength="1" d="M40 200C80 168 120 158 168 156V244C120 242 80 232 40 200Z"/><path pathLength="1" d="M168 156H540V244H168Z"/><path pathLength="1" d="M250 156V244M338 156V244M440 156V244"/><path pathLength="1" d="M460 156 510 88H566L540 156M460 244 510 312H566L540 244"/><path pathLength="1" d="M440 182H556V218H440"/><path pathLength="1" d="M556 186 578 178V222L556 214"/><ellipse pathLength="1" cx="209" cy="200" rx="18" ry="25"/><path pathLength="1" d="M262 226C276 160 290 240 302 176S320 236 328 178"/><path pathLength="1" d="M356 178H420V222H356ZM368 178V222M408 178V222"/><path pathLength="1" d="M16 200H30"/><path class="flame" pathLength="1" d="M584 186C610 190 622 196 636 200 622 204 610 210 584 214M584 194 612 200 584 206"/><path pathLength="1" d="M40 340H566M40 332V348M566 332V348"/></g></svg></div>
     </article>
     <article class="proj" data-skills="Arduino,Circuit building">
       <div class="info"><h3>Arduino circuits</h3><p class="when">Circuitry Club</p>
         <p>Working electronic circuits and hardware projects built on Arduino microcontrollers with my school's Circuitry Club.</p></div>
-      <div class="pic draw"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><path pathLength="1" d="M80 90H400L420 110V290H80Z"/><rect pathLength="1" x="56" y="116" width="72" height="56"/><rect pathLength="1" x="60" y="226" width="52" height="40"/><rect pathLength="1" x="220" y="214" width="170" height="38"/><path pathLength="1" d="M232 214V204M252 214V204M272 214V204M292 214V204M312 214V204M332 214V204M352 214V204M372 214V204M232 252V262M252 252V262M272 252V262M292 252V262M312 252V262M332 252V262M352 252V262M372 252V262"/><path pathLength="1" d="M170 100H400V114H170ZM220 272H400V286H220Z"/><rect pathLength="1" x="180" y="146" width="36" height="36"/><circle pathLength="1" cx="260" cy="164" r="9"/><path pathLength="1" d="M360 107C380 30 500 40 520 130"/><path pathLength="1" d="M300 280C320 370 540 380 548 190"/><path pathLength="1" d="M506 166V142A28 28 0 0 1 562 142V166ZM498 166H570M520 166V130M548 166V190"/></g><circle class="led" cx="534" cy="140" r="46"/></svg></div>
+      <div class="pic draw" data-fx="led"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines"><path pathLength="1" d="M80 90H400L420 110V290H80Z"/><rect pathLength="1" x="56" y="116" width="72" height="56"/><rect pathLength="1" x="60" y="226" width="52" height="40"/><rect pathLength="1" x="220" y="214" width="170" height="38"/><path pathLength="1" d="M232 214V204M252 214V204M272 214V204M292 214V204M312 214V204M332 214V204M352 214V204M372 214V204M232 252V262M252 252V262M272 252V262M292 252V262M312 252V262M332 252V262M352 252V262M372 252V262"/><path pathLength="1" d="M170 100H400V114H170ZM220 272H400V286H220Z"/><rect pathLength="1" x="180" y="146" width="36" height="36"/><circle pathLength="1" cx="260" cy="164" r="9"/><path pathLength="1" d="M360 107C380 30 500 40 520 130"/><path pathLength="1" d="M300 280C320 370 540 380 548 190"/><path pathLength="1" d="M506 166V142A28 28 0 0 1 562 142V166ZM498 166H570M520 166V130M548 166V190"/></g><circle class="led" cx="534" cy="140" r="46"/></svg></div>
     </article>
     <article class="proj" data-skills="AI tools,Generative AI,AI agents">
       <div class="info"><h3>Hackathon AI prototype</h3><p class="when">Built against the clock</p>
         <p>An AI-powered prototype designed and built inside a hackathon's time limit.</p>
         <a class="btn" href="https://devpost.com/ssrineel5" target="_blank" rel="noopener noreferrer">Follow on Devpost</a></div>
-      <div class="pic draw"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines" id="net"></g></svg></div>
+      <div class="pic draw" data-fx="net"><svg viewBox="0 0 640 400" aria-hidden="true"><g class="lines" id="net"></g></svg></div>
     </article>
   </div>
 </section>
+
+<div class="band" aria-hidden="true"><p id="band">Websites, simulators, rockets, circuits, </p></div>
 
 <section id="experience" class="exp">
   <h2 class="live">Experience</h2>
